@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Fill Login</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <h2>Auto Fill Login</h2>
+    
+    <div class="section">
+      <h3>Saved Credentials</h3>
+      <p class="info">Click <strong>Use &amp; Fill</strong> on any account to auto-fill the current page (works on any site).</p>
+      <div id="savedCredentials" class="credentials-list"></div>
+      <button id="clearBtn" class="btn btn-danger">Clear All</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <h3>Add / Save Credentials</h3>
+      <div class="form-group">
+        <label for="url">Website URL:</label>
+        <input type="text" id="url" placeholder="Auto-filled from current tab">
+        <p class="hint">Tip: Open your login page first, then open this extension.</p>
+      </div>
+      <div class="form-group">
+        <label for="email">Email/Username:</label>
+        <input type="text" id="email" placeholder="Enter email or username">
+      </div>
+      <div class="form-group">
+        <label for="password">Password:</label>
+        <input type="password" id="password" placeholder="Enter password">
+      </div>
+      <button id="saveBtn" class="btn btn-primary">Save</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <h3>Backup</h3>
+      <p class="info">Export creates an <strong>encrypted</strong> backup file protected by a passphrase.</p>
+      <div class="backup-actions">
+        <button id="exportBtn" class="btn btn-success btn-backup">Export (Encrypted)</button>
+        <button id="importBtn" class="btn btn-primary btn-backup">Import (Decrypt)</button>
+        <input id="importFile" type="file" accept=".json" style="display:none" />
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
