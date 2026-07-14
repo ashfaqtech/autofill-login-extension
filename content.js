@@ -1,16 +1,11 @@
-// Content script that runs on pages to auto-fill credentials
-// This script automatically detects login forms and can fill them
-
 (function() {
   'use strict';
 
-  // Function to fill credentials
   function fillCredentials(credentials) {
     if (!credentials || !credentials.email || !credentials.password) {
       return false;
     }
 
-    // Find email/username input fields
     const emailSelectors = [
       'input[type="email"]',
       'input[name="email"]',
@@ -24,7 +19,6 @@
       'input[placeholder*="user" i]'
     ];
 
-    // Find password input fields
     const passwordSelectors = [
       'input[type="password"]',
       'input[name="password"]',
@@ -36,7 +30,6 @@
     let emailField = null;
     let passwordField = null;
 
-    // Try to find email field
     for (const selector of emailSelectors) {
       const fields = document.querySelectorAll(selector);
       for (const field of fields) {
@@ -48,24 +41,20 @@
       if (emailField) break;
     }
 
-    // Try to find password field
     for (const selector of passwordSelectors) {
       passwordField = document.querySelector(selector);
       if (passwordField) break;
     }
 
     if (emailField && passwordField) {
-      // Fill email
       emailField.value = credentials.email;
       emailField.dispatchEvent(new Event('input', { bubbles: true }));
       emailField.dispatchEvent(new Event('change', { bubbles: true }));
 
-      // Fill password
       passwordField.value = credentials.password;
       passwordField.dispatchEvent(new Event('input', { bubbles: true }));
       passwordField.dispatchEvent(new Event('change', { bubbles: true }));
 
-      // Trigger focus events for frameworks that need them
       emailField.focus();
       passwordField.focus();
       emailField.blur();
@@ -78,11 +67,7 @@
   }
 
   function safeParseUrl(maybeUrl) {
-    try {
-      return new URL(maybeUrl);
-    } catch {
-      return null;
-    }
+    try { return new URL(maybeUrl); } catch { return null; }
   }
 
   function normalizePathname(pathname) {
@@ -94,22 +79,52 @@
   function getSiteKeyCandidates(urlString) {
     const u = safeParseUrl(urlString);
     if (!u) return [];
-    const origin = u.origin;
-    const path = normalizePathname(u.pathname);
-    return [`${origin}${path}`, origin];
+    return [`${u.origin}${normalizePathname(u.pathname)}`, u.origin];
   }
 
-  // Listen for messages from popup
+  function getParentForm(element) {
+    if (!element) return null;
+    let el = element.parentElement;
+    while (el) {
+      if (el.tagName === 'FORM') return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  function tryAutoFill() {
+    chrome.storage.local.get(
+      ['afl_credentials_by_site', 'afl_active_by_site', 'afl_autofill_enabled'],
+      (data) => {
+        if (!data.afl_autofill_enabled) return;
+
+        const bySite = data.afl_credentials_by_site || {};
+        const activeBySite = data.afl_active_by_site || {};
+        const candidates = getSiteKeyCandidates(window.location.href);
+
+        let selected = null;
+        for (const key of candidates) {
+          const creds = bySite[key];
+          if (!Array.isArray(creds) || creds.length === 0) continue;
+          const activeId = activeBySite[key];
+          selected = creds.find(c => c.id === activeId) || creds[0];
+          break;
+        }
+
+        if (selected) {
+          fillCredentials({ email: selected.email, password: selected.password });
+        }
+      }
+    );
+  }
+
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === 'fillCredentials') {
-      // If popup passed credentials directly, just fill.
       if (request.credentials && request.credentials.email && request.credentials.password) {
-        const success = fillCredentials(request.credentials);
-        sendResponse({ success });
+        sendResponse({ success: fillCredentials(request.credentials) });
         return true;
       }
 
-      // Otherwise, use the new storage schema (by site key + active selection).
       chrome.storage.local.get(
         ['afl_credentials_by_site', 'afl_active_by_site'],
         (data) => {
@@ -122,7 +137,7 @@
             const creds = bySite[key];
             if (!Array.isArray(creds) || creds.length === 0) continue;
             const activeId = activeBySite[key];
-            selected = creds.find((c) => c.id === activeId) || creds[0];
+            selected = creds.find(c => c.id === activeId) || creds[0];
             break;
           }
 
@@ -131,39 +146,43 @@
             return;
           }
 
-          const success = fillCredentials({
-            email: selected.email,
-            password: selected.password,
-          });
-          sendResponse({ success });
+          sendResponse({ success: fillCredentials({ email: selected.email, password: selected.password }) });
         }
       );
+      return true;
+    }
 
-      return true; // Keep message channel open for async response
+    if (request.action === 'setAutoFill') {
+      // Setting is stored in popup, no action needed here
+      sendResponse({ ok: true });
+      return true;
     }
   });
 
-  // Auto-fill on page load if credentials exist
+  let autoFillAttempted = false;
+
   window.addEventListener('load', () => {
     setTimeout(() => {
-      chrome.storage.local.get(null, (items) => {
-        const currentUrl = window.location.href;
-        
-        // Check if auto-fill is enabled (you can add a toggle in popup)
-        // For now, we'll just prepare the page but not auto-fill automatically
-        // User can click the button in popup to fill
-        
-        // Find matching credentials
-        for (const [url, data] of Object.entries(items)) {
-          if (currentUrl.includes(url.replace(/^https?:\/\//, '').replace(/\/$/, '')) || 
-              currentUrl === url) {
-            // Optionally auto-fill here if you want automatic filling
-            // fillCredentials(data);
-            break;
-          }
-        }
-      });
-    }, 500);
+      if (!autoFillAttempted) {
+        autoFillAttempted = true;
+        tryAutoFill();
+      }
+    }, 600);
   });
+
+  const observer = new MutationObserver(() => {
+    if (!autoFillAttempted && document.readyState === 'complete') {
+      autoFillAttempted = true;
+      setTimeout(tryAutoFill, 400);
+    }
+  });
+  observer.observe(document.body || document.documentElement, { childList: true, subtree: true, once: true });
+
+  setTimeout(() => {
+    if (!autoFillAttempted) {
+      autoFillAttempted = true;
+      tryAutoFill();
+    }
+  }, 2000);
 
 })();

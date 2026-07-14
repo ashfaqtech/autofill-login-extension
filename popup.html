@@ -8,43 +8,91 @@
 </head>
 <body>
   <div class="container">
-    <h2>Auto Fill Login</h2>
-    
-    <div class="section">
-      <h3>Saved Credentials</h3>
-      <p class="info">Click <strong>Use &amp; Fill</strong> on any account to auto-fill the current page (works on any site).</p>
+    <header>
+      <h1>Auto Fill Login</h1>
+      <span class="badge-version">v1.1</span>
+    </header>
+
+    <div id="credentialsSection" class="section">
+      <div class="section-header">
+        <h3>Saved Credentials</h3>
+        <span id="credCount" class="count-badge">0</span>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search credentials..." />
+      </div>
+
       <div id="savedCredentials" class="credentials-list"></div>
-      <button id="clearBtn" class="btn btn-danger">Clear All</button>
+
+      <div class="action-row">
+        <button id="clearBtn" class="btn btn-danger btn-sm">Clear All</button>
+        <button id="refreshBtn" class="btn btn-outline btn-sm">Refresh</button>
+      </div>
     </div>
 
-    <div class="divider"></div>
-
     <div class="section">
-      <h3>Add / Save Credentials</h3>
-      <div class="form-group">
-        <label for="url">Website URL:</label>
-        <input type="text" id="url" placeholder="Auto-filled from current tab">
-        <p class="hint">Tip: Open your login page first, then open this extension.</p>
+      <div class="section-header">
+        <h3>Add / Edit Credential</h3>
       </div>
       <div class="form-group">
-        <label for="email">Email/Username:</label>
-        <input type="text" id="email" placeholder="Enter email or username">
+        <label for="url">Website URL</label>
+        <input type="text" id="url" placeholder="Auto-filled from current tab" />
+      </div>
+      <div class="form-row">
+        <div class="form-group flex-grow">
+          <label for="email">Email / Username</label>
+          <input type="text" id="email" placeholder="Enter email or username" />
+        </div>
       </div>
       <div class="form-group">
-        <label for="password">Password:</label>
-        <input type="password" id="password" placeholder="Enter password">
+        <label for="password">
+          Password
+          <button id="togglePasswordBtn" class="btn-icon btn-xs" title="Show/Hide password">&#128065;</button>
+          <button id="generatePasswordBtn" class="btn-icon btn-xs" title="Generate strong password">&#9889;</button>
+        </label>
+        <div class="password-input-wrap">
+          <input type="password" id="password" placeholder="Enter password" />
+        </div>
       </div>
-      <button id="saveBtn" class="btn btn-primary">Save</button>
+      <div class="form-actions">
+        <button id="saveBtn" class="btn btn-primary">Save Credential</button>
+        <button id="cancelEditBtn" class="btn btn-outline btn-sm" style="display:none;">Cancel</button>
+      </div>
     </div>
 
-    <div class="divider"></div>
+    <div class="section">
+      <div class="section-header">
+        <h3>Settings</h3>
+      </div>
+      <div class="setting-row">
+        <label class="toggle-label">
+          <input type="checkbox" id="autoFillToggle" />
+          <span class="toggle-slider"></span>
+          <span class="toggle-text">Auto-fill on page load</span>
+        </label>
+      </div>
+    </div>
 
     <div class="section">
-      <h3>Backup</h3>
-      <p class="info">Export creates an <strong>encrypted</strong> backup file protected by a passphrase.</p>
+      <div class="section-header">
+        <h3>Data Sync (data.json)</h3>
+      </div>
+      <p class="info">Sync credentials with the <code>data.json</code> file in the extension directory.</p>
       <div class="backup-actions">
-        <button id="exportBtn" class="btn btn-success btn-backup">Export (Encrypted)</button>
-        <button id="importBtn" class="btn btn-primary btn-backup">Import (Decrypt)</button>
+        <button id="syncLoadBtn" class="btn btn-outline btn-backup">Load from data.json</button>
+        <button id="syncSaveBtn" class="btn btn-primary btn-backup">Save to data.json</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <h3>Backup</h3>
+      </div>
+      <p class="info">Export creates an <strong>encrypted</strong> backup file (AES-GCM).</p>
+      <div class="backup-actions">
+        <button id="exportBtn" class="btn btn-success btn-backup">Export Encrypted</button>
+        <button id="importBtn" class="btn btn-outline btn-backup">Import Decrypt</button>
         <input id="importFile" type="file" accept=".json" style="display:none" />
       </div>
     </div>
